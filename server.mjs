@@ -1,5 +1,6 @@
 import http from 'node:http';
 import fs from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { APP_CONFIG, FreemiumStore } from './lib/freemium-store.mjs';
@@ -7,7 +8,12 @@ import { APP_CONFIG, FreemiumStore } from './lib/freemium-store.mjs';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const PUBLIC_DIR = path.join(__dirname, 'public');
-const DEFAULT_STORE_PATH = path.join(__dirname, 'data', 'store.json');
+const IS_SERVERLESS = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+const DEFAULT_STORE_PATH =
+  process.env.STORE_PATH ||
+  (IS_SERVERLESS
+    ? path.join(os.tmpdir(), 'roundready-store.json')
+    : path.join(__dirname, 'data', 'store.json'));
 const SESSION_COOKIE = 'rr_session';
 
 const MIME_TYPES = {
@@ -57,6 +63,34 @@ function buildSessionCookie(token, maxAgeSeconds = 30 * 24 * 60 * 60) {
 }
 
 async function readJsonBody(req) {
+  if (req.body !== undefined) {
+    if (typeof req.body === 'string') {
+      const trimmed = req.body.trim();
+      if (!trimmed) return {};
+      try {
+        return JSON.parse(trimmed);
+      } catch {
+        const err = new Error('Invalid JSON payload');
+        err.statusCode = 400;
+        throw err;
+      }
+    }
+    if (Buffer.isBuffer(req.body)) {
+      const trimmed = req.body.toString('utf8').trim();
+      if (!trimmed) return {};
+      try {
+        return JSON.parse(trimmed);
+      } catch {
+        const err = new Error('Invalid JSON payload');
+        err.statusCode = 400;
+        throw err;
+      }
+    }
+    if (typeof req.body === 'object' && req.body !== null) {
+      return req.body;
+    }
+  }
+
   const chunks = [];
   let totalLength = 0;
   for await (const chunk of req) {
@@ -309,8 +343,20 @@ export async function createAppServer({
   return { server, store, handler };
 }
 
+let serverlessAppPromise = null;
+
+export default async function vercelHandler(req, res) {
+  if (!serverlessAppPromise) {
+    serverlessAppPromise = createAppServer();
+  }
+  const { handler } = await serverlessAppPromise;
+  return handler(req, res);
+}
+
 const isDirectRun =
-  process.argv[1] && path.resolve(process.argv[1]) === path.resolve(__filename);
+  !IS_SERVERLESS &&
+  process.argv[1] &&
+  path.resolve(process.argv[1]) === path.resolve(__filename);
 
 if (isDirectRun) {
   const PORT = Number(process.env.PORT) || 4173;

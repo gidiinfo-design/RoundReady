@@ -282,3 +282,51 @@ test('End-to-end UPI payment submission, admin verification, one-time code activ
   assert.equal(entRevoked.body.unlocked, false);
   assert.equal(entRevoked.body.revoked, true);
 });
+
+
+test('Vercel serverless handler serves root HTML, API routes, and pre-parsed req.body', async () => {
+  const prevVercel = process.env.VERCEL;
+  process.env.VERCEL = '1';
+  const prevStore = process.env.STORE_PATH;
+  const tmpStore = path.join(os.tmpdir(), `roundready-vercel-test-${Date.now()}.json`);
+  process.env.STORE_PATH = tmpStore;
+
+  try {
+    const { default: vercelHandler } = await import(`../api/index.mjs?t=${Date.now()}`);
+
+    const rootRes = await invokeRoute(vercelHandler, { url: '/' });
+    assert.equal(rootRes.status, 200);
+    assert.match(rootRes.body, /RoundReady/);
+
+    const cfgRes = await invokeRoute(vercelHandler, { url: '/api/config' });
+    assert.equal(cfgRes.status, 200);
+    assert.equal(cfgRes.body.supportEmail, 'urwebdev.support@gmail.com');
+
+    // Simulate Vercel pre-parsed req.body (stream empty, req.body already an object)
+    const req = Readable.from([]);
+    req.method = 'POST';
+    req.url = '/api/upi-requests';
+    req.headers = { host: 'roundready-navy.vercel.app', 'content-type': 'application/json' };
+    req.body = { email: 'vercel-user@example.com' };
+
+    let status = 0;
+    let raw = '';
+    await vercelHandler(req, {
+      writeHead(code) {
+        status = code;
+      },
+      end(chunk = '') {
+        raw += String(chunk);
+      },
+    });
+    assert.equal(status, 201);
+    const parsed = JSON.parse(raw);
+    assert.equal(parsed.upiRequest.email, 'vercel-user@example.com');
+  } finally {
+    if (prevVercel === undefined) delete process.env.VERCEL;
+    else process.env.VERCEL = prevVercel;
+    if (prevStore === undefined) delete process.env.STORE_PATH;
+    else process.env.STORE_PATH = prevStore;
+    await fs.rm(tmpStore, { force: true }).catch(() => {});
+  }
+});
