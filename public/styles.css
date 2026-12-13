@@ -1813,3 +1813,15 @@ html[data-theme='dark'] .form-error {
   font-size: 0.85rem;
   color: var(--text-muted);
 }
+
+.upi-email-box {
+  padding: 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--bg);
+  margin-bottom: 12px;
+}
+
+.upi-email-box .upi-amount-pill {
+  margin-bottom: 4px;
+}

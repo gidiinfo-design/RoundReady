@@ -132,8 +132,26 @@ test('End-to-end UPI payment submission, admin verification, one-time code activ
   assert.equal(cfgRes.status, 200);
   assert.equal(cfgRes.body.priceInr, 100);
   assert.equal(cfgRes.body.freeMaxSeconds, 360);
-  assert.ok(cfgRes.body.upiId);
-  assert.ok(cfgRes.body.supportEmail);
+  assert.equal(cfgRes.body.upiDeliveryMode, 'email');
+  assert.equal(cfgRes.body.supportEmail, 'urwebdev.support@gmail.com');
+
+  // 1b. Request UPI payment details by email
+  const upiReqRes = await invokeRoute(handler, {
+    method: 'POST',
+    url: '/api/upi-requests',
+    body: { email: 'Debater@Example.com' },
+  });
+  assert.equal(upiReqRes.status, 201);
+  assert.equal(upiReqRes.body.upiRequest.email, 'debater@example.com');
+  assert.equal(upiReqRes.body.upiRequest.status, 'pending');
+
+  const markSentRes = await invokeRoute(handler, {
+    method: 'POST',
+    url: `/api/admin/upi-requests/${upiReqRes.body.upiRequest.id}/sent`,
+    headers: { 'x-admin-passcode': 'secret-test-pass' },
+  });
+  assert.equal(markSentRes.status, 200);
+  assert.equal(markSentRes.body.upiRequest.status, 'sent');
 
   // 2. Submit payment
   const payRes = await invokeRoute(handler, {

@@ -46,9 +46,10 @@ let appConfig = {
   appName: 'RoundReady',
   priceInr: 100,
   freeMaxSeconds: FREE_MAX_TIMER_SECONDS,
-  upiId: 'roundready@upi',
+  upiDeliveryMode: 'email',
+  upiId: '',
   upiPayeeName: 'RoundReady',
-  supportEmail: 'support@roundready.app',
+  supportEmail: 'urwebdev.support@gmail.com',
 };
 
 // State
@@ -217,6 +218,12 @@ const el = {
   tabBtnActivate: document.getElementById('tab-btn-activate'),
   modalPanelPay: document.getElementById('modal-panel-pay'),
   modalPanelActivate: document.getElementById('modal-panel-activate'),
+  upiEmailDeliveryBox: document.getElementById('upi-email-delivery-box'),
+  upiSenderEmailLabel: document.getElementById('upi-sender-email-label'),
+  upiRequestForm: document.getElementById('upi-request-form'),
+  upiRequestEmailInput: document.getElementById('upi-request-email-input'),
+  upiRequestFeedback: document.getElementById('upi-request-feedback'),
+  upiDirectBox: document.getElementById('upi-direct-box'),
   upiQrContainer: document.getElementById('upi-qr-container'),
   officialUpiId: document.getElementById('official-upi-id'),
   btnCopyUpi: document.getElementById('btn-copy-upi'),
@@ -270,6 +277,7 @@ const el = {
   adminIssueForm: document.getElementById('admin-issue-form'),
   adminIssueEmail: document.getElementById('admin-issue-email'),
   adminPaymentsList: document.getElementById('admin-payments-list'),
+  adminUpiRequestsList: document.getElementById('admin-upi-requests-list'),
   adminCodesList: document.getElementById('admin-codes-list'),
   adminEmailsList: document.getElementById('admin-emails-list'),
   btnAdminRefresh: document.getElementById('btn-admin-refresh'),
@@ -405,10 +413,23 @@ function buildUpiUri() {
 }
 
 function refreshPaymentWidget() {
-  const upiUri = buildUpiUri();
-  el.officialUpiId.textContent = appConfig.upiId;
-  el.upiDeepLink.href = upiUri;
-  el.upiQrContainer.innerHTML = renderQrSvg(upiUri, 176);
+  const showDirectUpi = Boolean(appConfig.upiId && appConfig.upiDeliveryMode === 'direct');
+  el.upiEmailDeliveryBox.hidden = showDirectUpi;
+  el.upiDirectBox.hidden = !showDirectUpi;
+  el.upiSenderEmailLabel.textContent = appConfig.supportEmail;
+
+  if (showDirectUpi) {
+    const upiUri = buildUpiUri();
+    el.officialUpiId.textContent = appConfig.upiId;
+    el.upiDeepLink.href = upiUri;
+    el.upiQrContainer.innerHTML = renderQrSvg(upiUri, 176);
+  } else {
+    el.upiQrContainer.innerHTML = '';
+  }
+
+  if (currentUser && !el.upiRequestEmailInput.value) {
+    el.upiRequestEmailInput.value = currentUser.email;
+  }
 
   const mailHref = `mailto:${appConfig.supportEmail}?subject=${encodeURIComponent('RoundReady Payment Support')}`;
   [el.supportEmailLinkSettings, el.supportEmailLinkModal, el.supportEmailLinkActivate].forEach((link) => {
@@ -1278,11 +1299,11 @@ async function loadAdminOverview() {
 }
 
 function renderAdminOverview(data) {
-  const { stats, payments, codes, emails } = data;
+  const { stats, upiRequests = [], payments, codes, emails } = data;
   el.adminStatsGrid.innerHTML = `
     <div class="stat-tile">
-      <div class="stat-tile-label">Pending UPI</div>
-      <div class="stat-tile-value tabular">${stats.pendingPayments}</div>
+      <div class="stat-tile-label">UPI Requests / Pending</div>
+      <div class="stat-tile-value tabular">${stats.pendingUpiRequests || 0} / ${stats.pendingPayments}</div>
     </div>
     <div class="stat-tile">
       <div class="stat-tile-label">Verified</div>
@@ -1297,6 +1318,68 @@ function renderAdminOverview(data) {
       <div class="stat-tile-value tabular">${stats.revokedCodes}</div>
     </div>
   `;
+
+  // UPI detail requests list
+  el.adminUpiRequestsList.innerHTML = '';
+  if (upiRequests.length === 0) {
+    el.adminUpiRequestsList.innerHTML = '<p class="field-help">No UPI detail requests yet.</p>';
+  } else {
+    upiRequests.forEach((reqItem) => {
+      const item = document.createElement('div');
+      item.className = 'admin-item';
+
+      const top = document.createElement('div');
+      top.className = 'admin-item-top';
+
+      const info = document.createElement('div');
+      const title = document.createElement('p');
+      title.className = 'admin-item-title';
+      title.textContent = reqItem.email;
+      const meta = document.createElement('p');
+      meta.className = 'admin-item-meta';
+      meta.textContent = `₹${reqItem.amountInr} · Requested ${new Date(reqItem.createdAt).toLocaleString()}${reqItem.sentAt ? ` · Sent ${new Date(reqItem.sentAt).toLocaleString()}` : ''}`;
+      info.append(title, meta);
+
+      const pill = document.createElement('span');
+      pill.className = 'admin-status-pill';
+      pill.setAttribute('data-status', reqItem.status === 'sent' ? 'verified' : 'pending');
+      pill.textContent = reqItem.status;
+
+      top.append(info, pill);
+      item.appendChild(top);
+
+      const actions = document.createElement('div');
+      actions.className = 'admin-item-actions';
+
+      const mailBtn = document.createElement('a');
+      mailBtn.className = 'btn-secondary btn-sm link-btn';
+      const subj = 'RoundReady Pro ₹100 UPI Payment Details';
+      const body = `Hello,\n\nHere are the official UPI payment details for RoundReady Pro (₹100 one-time):\n\nUPI ID: [ENTER YOUR UPI ID]\nAmount: ₹100 INR\n\nAfter paying, enter your email address and UPI Transaction ID / UTR in RoundReady.\nWe will never ask for your UPI PIN, bank password, or OTP.\n\nRegards,\nRoundReady Support (${appConfig.supportEmail})`;
+      mailBtn.href = `mailto:${encodeURIComponent(reqItem.email)}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}`;
+      mailBtn.textContent = 'Email UPI Details';
+      actions.appendChild(mailBtn);
+
+      if (reqItem.status !== 'sent') {
+        const sentBtn = document.createElement('button');
+        sentBtn.type = 'button';
+        sentBtn.className = 'btn-primary btn-sm';
+        sentBtn.textContent = 'Mark UPI Sent';
+        sentBtn.addEventListener('click', async () => {
+          try {
+            await adminFetch(`/api/admin/upi-requests/${reqItem.id}/sent`, { method: 'POST' });
+            showToast(`Marked UPI sent to ${reqItem.email}`);
+            loadAdminOverview();
+          } catch (err) {
+            showToast(err.message);
+          }
+        });
+        actions.appendChild(sentBtn);
+      }
+
+      item.appendChild(actions);
+      el.adminUpiRequestsList.appendChild(item);
+    });
+  }
 
   // Payments list
   el.adminPaymentsList.innerHTML = '';
@@ -1685,6 +1768,30 @@ function bindEvents() {
       showToast(`Copied UPI ID: ${appConfig.upiId}`);
     } catch {
       showToast(appConfig.upiId);
+    }
+  });
+
+  el.upiRequestForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    el.upiRequestFeedback.hidden = true;
+    const email = el.upiRequestEmailInput.value.trim();
+    try {
+      const res = await fetch('/api/upi-requests', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not submit request');
+      el.upiRequestFeedback.hidden = false;
+      el.upiRequestFeedback.className = 'form-feedback is-success';
+      el.upiRequestFeedback.textContent = data.message;
+      if (!el.payEmailInput.value) el.payEmailInput.value = email;
+      showToast('UPI email request sent');
+    } catch (err) {
+      el.upiRequestFeedback.hidden = false;
+      el.upiRequestFeedback.className = 'form-feedback is-error';
+      el.upiRequestFeedback.textContent = err.message;
     }
   });
 

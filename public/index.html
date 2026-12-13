@@ -375,7 +375,7 @@
                 <button type="button" id="btn-customize-enter-code" class="btn-secondary">Enter Activation Code</button>
               </div>
               <p class="support-inline">
-                Payment help: <a id="support-email-link-settings" href="mailto:support@roundready.app">support@roundready.app</a>
+                Payment help: <a id="support-email-link-settings" href="mailto:urwebdev.support@gmail.com">urwebdev.support@gmail.com</a>
               </p>
             </section>
           </div>
@@ -458,6 +458,11 @@
                 <input id="admin-issue-email" type="email" class="text-input" placeholder="recipient@example.com" required />
                 <button type="submit" class="btn-primary">Generate &amp; Log Email</button>
               </form>
+            </section>
+
+            <section class="card" aria-labelledby="admin-upi-requests-heading">
+              <h3 id="admin-upi-requests-heading" class="card-title">UPI Payment Detail Requests</h3>
+              <div id="admin-upi-requests-list" class="admin-list"></div>
             </section>
 
             <section class="card" aria-labelledby="admin-payments-heading">
@@ -598,11 +603,26 @@
             <li>No advertisements</li>
           </ul>
 
-          <div class="upi-payment-box">
+          <div id="upi-email-delivery-box" class="upi-email-box">
+            <p class="upi-amount-pill">One-Time Price: <strong>₹100 INR</strong></p>
+            <p class="field-help">
+              Our official UPI ID / payment details are sent directly via email from
+              <strong id="upi-sender-email-label">urwebdev.support@gmail.com</strong>.
+              Enter your email below to request UPI details, or email us directly.
+            </p>
+            <form id="upi-request-form" class="admin-inline-form">
+              <label for="upi-request-email-input" class="sr-only">Your email address</label>
+              <input id="upi-request-email-input" type="email" class="text-input" placeholder="you@example.com" required />
+              <button type="submit" class="btn-secondary">Request UPI by Email</button>
+            </form>
+            <p id="upi-request-feedback" class="form-feedback" hidden></p>
+          </div>
+
+          <div id="upi-direct-box" class="upi-payment-box" hidden>
             <div id="upi-qr-container" class="upi-qr-box"></div>
             <div class="upi-details">
               <p class="upi-amount-pill">One-Time Price: <strong>₹100 INR</strong></p>
-              <p class="upi-id-line">Official UPI ID: <strong id="official-upi-id" class="tabular">roundready@upi</strong></p>
+              <p class="upi-id-line">Official UPI ID: <strong id="official-upi-id" class="tabular"></strong></p>
               <div class="upi-btn-row">
                 <button type="button" id="btn-copy-upi" class="btn-secondary btn-sm">Copy UPI ID</button>
                 <a id="upi-deep-link" href="#" class="btn-primary btn-sm link-btn">Open UPI App</a>
@@ -622,7 +642,7 @@
               <input id="pay-email-input" type="email" class="text-input" placeholder="you@example.com" required />
             </div>
             <div class="field-group">
-              <label for="pay-tx-input" class="field-label">UPI Transaction ID / UTR</label>
+              <label for="pay-tx-input" class="field-label">UPI Transaction ID / UTR (after paying ₹100)</label>
               <input id="pay-tx-input" type="text" class="text-input tabular" placeholder="e.g. 432198765432" minlength="8" maxlength="40" required />
             </div>
             <button type="submit" id="btn-submit-payment" class="btn-primary btn-full">Submit Payment for Verification</button>
@@ -630,7 +650,7 @@
           </form>
 
           <p class="support-footer">
-            Payment issues or delayed verification? Contact <a id="support-email-link-modal" href="mailto:support@roundready.app">support@roundready.app</a>
+            Payment issues or delayed verification? Contact <a id="support-email-link-modal" href="mailto:urwebdev.support@gmail.com">urwebdev.support@gmail.com</a>
           </p>
         </div>
 
@@ -665,7 +685,7 @@
             <p id="activate-form-feedback" class="form-feedback" hidden></p>
           </form>
           <p class="support-footer">
-            Lost your code or having trouble activating? Email <a id="support-email-link-activate" href="mailto:support@roundready.app">support@roundready.app</a>
+            Lost your code or having trouble activating? Email <a id="support-email-link-activate" href="mailto:urwebdev.support@gmail.com">urwebdev.support@gmail.com</a>
           </p>
         </div>
       </div>

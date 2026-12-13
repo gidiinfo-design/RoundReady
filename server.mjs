@@ -153,6 +153,15 @@ export async function createAppServer({
           return sendJson(res, 200, { authenticated: true, user });
         }
 
+        if (method === 'POST' && pathname === '/api/upi-requests') {
+          const body = await readJsonBody(req);
+          const upiRequest = await store.submitUpiRequest({ email: body.email });
+          return sendJson(res, 201, {
+            upiRequest,
+            message: `Request recorded. Official ₹100 UPI payment details will be emailed to ${upiRequest.email} from ${APP_CONFIG.supportEmail}.`,
+          });
+        }
+
         if (method === 'POST' && pathname === '/api/payments') {
           const body = await readJsonBody(req);
           const payment = await store.submitPayment({
@@ -220,6 +229,12 @@ export async function createAppServer({
 
           if (method === 'GET' && pathname === '/api/admin/overview') {
             return sendJson(res, 200, store.getAdminOverview());
+          }
+
+          const upiSentMatch = pathname.match(/^\/api\/admin\/upi-requests\/([^/]+)\/sent$/);
+          if (method === 'POST' && upiSentMatch) {
+            const upiRequest = await store.markUpiRequestSent(upiSentMatch[1]);
+            return sendJson(res, 200, { upiRequest });
           }
 
           const verifyMatch = pathname.match(/^\/api\/admin\/payments\/([^/]+)\/verify$/);
