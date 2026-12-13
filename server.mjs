@@ -121,14 +121,18 @@ export async function createAppServer({
   await store.init();
 
   const isAdminAuthorized = (req) => {
-    const provided = String(req.headers['x-admin-passcode'] || '');
+    const provided = String(req.headers['x-admin-passcode'] || '').trim();
     return provided.length > 0 && provided === adminPasscode;
   };
 
   const handler = async (req, res) => {
     try {
       const reqUrl = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
-      const pathname = decodeURIComponent(reqUrl.pathname);
+      let pathname = decodeURIComponent(reqUrl.pathname);
+      const rewrittenPath = reqUrl.searchParams.get('__path');
+      if (rewrittenPath) {
+        pathname = `/api/${rewrittenPath.replace(/^\/+/, '')}`;
+      }
       const method = (req.method || 'GET').toUpperCase();
 
       // API Routes
@@ -250,7 +254,7 @@ export async function createAppServer({
 
         if (method === 'POST' && pathname === '/api/admin/login') {
           const body = await readJsonBody(req);
-          if (String(body.passcode || '') !== adminPasscode) {
+          if (String(body.passcode || '').trim() !== adminPasscode) {
             return sendJson(res, 401, { error: 'Invalid admin passcode.' });
           }
           return sendJson(res, 200, { ok: true });

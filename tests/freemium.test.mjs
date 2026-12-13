@@ -322,6 +322,24 @@ test('Vercel serverless handler serves root HTML, API routes, and pre-parsed req
     assert.equal(status, 201);
     const parsed = JSON.parse(raw);
     assert.equal(parsed.upiRequest.email, 'vercel-user@example.com');
+
+    // Simulate Vercel rewrite forwarding /api/admin/login -> /api/index.mjs?__path=admin/login
+    const adminLoginRes = await invokeRoute(vercelHandler, {
+      method: 'POST',
+      url: '/api/index.mjs?__path=admin/login',
+      body: { passcode: ' roundready-admin ' },
+    });
+    assert.equal(adminLoginRes.status, 200);
+    assert.equal(adminLoginRes.body.ok, true);
+
+    const adminOverviewRes = await invokeRoute(vercelHandler, {
+      url: '/api/index.mjs?__path=admin/overview',
+      headers: { 'x-admin-passcode': 'roundready-admin' },
+    });
+    assert.equal(adminOverviewRes.status, 200);
+    assert.ok(
+      adminOverviewRes.body.upiRequests.some((r) => r.email === 'vercel-user@example.com'),
+    );
   } finally {
     if (prevVercel === undefined) delete process.env.VERCEL;
     else process.env.VERCEL = prevVercel;
