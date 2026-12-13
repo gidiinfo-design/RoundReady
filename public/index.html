@@ -1,0 +1,678 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0f172a" />
+    <title>RoundReady — Debate Timer &amp; Round Manager</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f172a'/%3E%3Ccircle cx='32' cy='34' r='18' fill='none' stroke='%2310b981' stroke-width='5'/%3E%3Cpath d='M32 23v11l7 5' fill='none' stroke='%23ffffff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Crect x='26' y='10' width='12' height='4' rx='2' fill='%23ffffff'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="topbar-brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="13" r="8"></circle>
+              <path d="M12 9v4l2.5 2"></path>
+              <path d="M9 3h6"></path>
+            </svg>
+          </span>
+          <div>
+            <div class="brand-row">
+              <h1 class="brand-title">RoundReady</h1>
+              <button type="button" id="plan-badge-btn" class="plan-badge" title="Manage plan or enter activation code">
+                Free
+              </button>
+            </div>
+            <p id="header-format-label" class="brand-subtitle">1v1 Head-to-Head</p>
+          </div>
+        </div>
+
+        <nav class="desktop-nav" aria-label="Primary navigation">
+          <button type="button" class="nav-tab is-active" data-view="timer" aria-controls="view-timer" aria-selected="true">Timer</button>
+          <button type="button" class="nav-tab" data-view="setup" aria-controls="view-setup" aria-selected="false">Setup</button>
+          <button type="button" class="nav-tab" data-view="customize" aria-controls="view-customize" aria-selected="false">Customize</button>
+          <button type="button" class="nav-tab" data-view="history" aria-controls="view-history" aria-selected="false">
+            History <span id="history-count-badge" class="badge-count" hidden>0</span>
+          </button>
+        </nav>
+
+        <div class="topbar-actions">
+          <button type="button" id="btn-account-topbar" class="topbar-text-btn">Sign In</button>
+          <button type="button" id="btn-open-activate-topbar" class="topbar-text-btn">Enter Code</button>
+          <button type="button" id="quick-sound-btn" class="icon-btn" aria-label="Toggle sound cues" title="Toggle sound cues">
+            <span id="quick-sound-icon" aria-hidden="true">🔊</span>
+          </button>
+          <button type="button" id="theme-toggle-btn" class="icon-btn" aria-label="Toggle dark mode" title="Toggle dark mode">
+            <span id="theme-toggle-icon" aria-hidden="true">🌙</span>
+          </button>
+        </div>
+      </header>
+
+      <div id="sr-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+      <div id="sr-alert" class="sr-only" aria-live="assertive" aria-atomic="true"></div>
+
+      <main id="main-content" class="main-content">
+        <!-- TIMER VIEW -->
+        <section id="view-timer" class="view is-active" aria-labelledby="timer-view-heading">
+          <h2 id="timer-view-heading" class="sr-only">Live Debate Timer</h2>
+
+          <!-- Daily Free Allowance Banner -->
+          <div id="daily-allowance-bar" class="allowance-bar" data-state="ok">
+            <div class="allowance-info">
+              <span class="allowance-label">Daily Free Allowance (resets midnight local time)</span>
+              <strong id="daily-remaining-label" class="allowance-value tabular">06:00 / 06:00 left</strong>
+            </div>
+            <div class="allowance-actions">
+              <button type="button" id="btn-upgrade-banner" class="btn-upgrade-sm">Upgrade ₹100</button>
+            </div>
+          </div>
+
+          <div class="timer-meta-bar">
+            <div class="meta-pill">
+              <span class="meta-label">Speaker</span>
+              <strong id="speaker-number-label" class="meta-value">Speaker 1 of 4</strong>
+            </div>
+            <div class="meta-pill">
+              <span class="meta-label">Debate Phase</span>
+              <strong id="debate-phase-label" class="meta-value">Opening Constructive</strong>
+            </div>
+            <div class="meta-pill">
+              <span class="meta-label">Total Elapsed</span>
+              <strong id="total-elapsed-label" class="meta-value tabular">00:00</strong>
+            </div>
+          </div>
+
+          <section id="timer-stage" class="timer-stage" data-zone="plenty" aria-label="Countdown display">
+            <div class="stage-top">
+              <span id="timer-status-badge" class="status-pill">Ready</span>
+              <span id="warning-hint-pill" class="hint-pill">Warning at 00:30</span>
+            </div>
+
+            <div class="speaker-headline">
+              <p class="speaker-role-eyebrow">Current Speaker</p>
+              <h3 id="current-speaker-name" class="speaker-name">Affirmative</h3>
+            </div>
+
+            <div id="countdown-display" class="countdown-digits tabular" role="timer" aria-label="Remaining speaking time">
+              04:00
+            </div>
+
+            <p id="expired-subtext" class="expired-subtext" hidden>
+              Advancing to next speaker…
+            </p>
+
+            <div class="progress-stack">
+              <div class="progress-header">
+                <span>Speech Progress</span>
+                <span id="speech-progress-pct" class="tabular">0%</span>
+              </div>
+              <div
+                id="speaker-progress-track"
+                class="progress-track"
+                role="progressbar"
+                aria-label="Current speaker progress"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                aria-valuenow="0"
+              >
+                <div id="speaker-progress-fill" class="progress-fill" style="width: 0%"></div>
+              </div>
+
+              <div class="progress-header overall-row">
+                <span>Debate Progress</span>
+                <span id="overall-progress-label" class="tabular">00:00 / 14:00</span>
+              </div>
+              <div
+                id="overall-progress-track"
+                class="progress-track progress-track-sm"
+                role="progressbar"
+                aria-label="Overall debate progress"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                aria-valuenow="0"
+              >
+                <div id="overall-progress-fill" class="progress-fill" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <div class="stage-footer">
+              <span id="up-next-label">Up Next: Negative — Opening Constructive</span>
+            </div>
+          </section>
+
+          <section class="controls-panel" aria-label="Timer controls">
+            <div class="controls-row controls-row-primary">
+              <button type="button" id="btn-start" class="ctrl-btn ctrl-primary">Start</button>
+              <button type="button" id="btn-pause" class="ctrl-btn ctrl-secondary" disabled>Pause</button>
+              <button type="button" id="btn-resume" class="ctrl-btn ctrl-secondary" disabled>Resume</button>
+            </div>
+            <div class="controls-row controls-row-secondary">
+              <button type="button" id="btn-reset" class="ctrl-btn ctrl-outline">Reset</button>
+              <button type="button" id="btn-skip" class="ctrl-btn ctrl-outline">Skip Speaker</button>
+            </div>
+            <div class="controls-utility-row">
+              <button type="button" id="btn-reset-round" class="text-btn">Reset Full Debate</button>
+              <span class="shortcut-hint" aria-hidden="true">Shortcuts: Space (Start/Pause) · N (Skip) · R (Reset)</span>
+            </div>
+          </section>
+
+          <!-- Free-tier Ad Slot (Removed permanently once Pro is unlocked) -->
+          <aside id="free-ad-slot" class="ad-banner" aria-label="Advertisement">
+            <div class="ad-banner-body">
+              <span class="ad-tag">Ad</span>
+              <div>
+                <p class="ad-title">Remove ads &amp; unlock unlimited RoundReady Pro</p>
+                <p class="ad-desc">One-time ₹100 upgrade — unlimited daily timing, custom formats, warning bells &amp; stats.</p>
+              </div>
+            </div>
+            <button type="button" id="btn-ad-upgrade" class="btn-secondary btn-sm">Go Ad-Free</button>
+          </aside>
+
+          <section class="card roster-card" aria-labelledby="roster-heading">
+            <div class="card-header-row">
+              <h3 id="roster-heading" class="card-title">Speaker Lineup</h3>
+              <button type="button" id="btn-edit-setup-shortcut" class="text-btn">Edit Speakers</button>
+            </div>
+            <ol id="live-speaker-list" class="live-speaker-list"></ol>
+          </section>
+        </section>
+
+        <!-- SETUP VIEW -->
+        <section id="view-setup" class="view" aria-labelledby="setup-view-heading" hidden>
+          <div class="view-header">
+            <h2 id="setup-view-heading" class="view-title">Debate Format &amp; Speakers</h2>
+            <p class="view-subtitle">Choose a preset format or customize speakers, phases, and speaking times.</p>
+          </div>
+
+          <section class="card" aria-labelledby="formats-heading">
+            <div class="card-header-row">
+              <h3 id="formats-heading" class="card-title">Debate Formats</h3>
+              <span class="pill-note">1v1 · Team · Custom</span>
+            </div>
+            <div id="format-grid" class="format-grid" role="radiogroup" aria-label="Select debate format"></div>
+          </section>
+
+          <section class="card" aria-labelledby="speaker-config-heading">
+            <div class="card-header-row">
+              <h3 id="speaker-config-heading" class="card-title">Participants &amp; Speaking Time</h3>
+              <div class="speaker-count-control">
+                <label for="speaker-count-input" class="inline-label">Speakers</label>
+                <div class="stepper">
+                  <button type="button" id="btn-dec-speakers" class="stepper-btn" aria-label="Decrease number of speakers">−</button>
+                  <input id="speaker-count-input" type="number" min="1" max="24" value="4" class="stepper-input tabular" />
+                  <button type="button" id="btn-inc-speakers" class="stepper-btn" aria-label="Increase number of speakers">+</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="bulk-time-bar">
+              <span class="bulk-label">Quick set all speakers:</span>
+              <div class="chip-group">
+                <button type="button" class="chip-btn" data-bulk-seconds="60">1 min</button>
+                <button type="button" class="chip-btn" data-bulk-seconds="180">3 min</button>
+                <button type="button" class="chip-btn" data-bulk-seconds="240">4 min</button>
+                <button type="button" class="chip-btn" data-bulk-seconds="300">5 min</button>
+                <button type="button" class="chip-btn" data-bulk-seconds="360">6 min</button>
+                <button type="button" class="chip-btn" data-bulk-seconds="420">7 min <span class="pro-mini-tag" data-pro-tag>Pro</span></button>
+              </div>
+            </div>
+
+            <div id="speaker-editor-list" class="speaker-editor-list"></div>
+
+            <div class="setup-footer-actions">
+              <div class="save-custom-row">
+                <label for="custom-format-name" class="sr-only">Custom format name</label>
+                <input id="custom-format-name" type="text" class="text-input" placeholder="Name to save as custom format…" maxlength="48" />
+                <button type="button" id="btn-save-custom-format" class="btn-secondary">
+                  Save Format <span class="pro-mini-tag" data-pro-tag>Pro</span>
+                </button>
+              </div>
+              <button type="button" id="btn-apply-setup" class="btn-primary">Apply &amp; Go to Timer</button>
+            </div>
+          </section>
+        </section>
+
+        <!-- CUSTOMIZE VIEW -->
+        <section id="view-customize" class="view" aria-labelledby="customize-view-heading" hidden>
+          <div class="view-header">
+            <h2 id="customize-view-heading" class="view-title">Customize Timer &amp; Alerts</h2>
+            <p class="view-subtitle">Adjust warning threshold, audio alerts, state colors, and license access.</p>
+          </div>
+
+          <div class="settings-grid">
+            <section class="card" aria-labelledby="warning-settings-heading">
+              <h3 id="warning-settings-heading" class="card-title">Warning &amp; Auto-Advance</h3>
+
+              <div class="field-group">
+                <label for="warning-seconds-input" class="field-label">Warning Period (seconds before end)</label>
+                <div class="input-with-chips">
+                  <input id="warning-seconds-input" type="number" min="0" max="600" step="5" class="text-input tabular" />
+                  <div class="chip-group">
+                    <button type="button" class="chip-btn" data-warning-preset="15">15s</button>
+                    <button type="button" class="chip-btn" data-warning-preset="30">30s</button>
+                    <button type="button" class="chip-btn" data-warning-preset="45">45s</button>
+                    <button type="button" class="chip-btn" data-warning-preset="60">60s</button>
+                  </div>
+                </div>
+                <p class="field-help">Timer turns yellow during the final warning window. Set 0 to disable.</p>
+              </div>
+
+              <div class="toggle-row">
+                <div>
+                  <label for="toggle-auto-advance" class="field-label">Auto-advance on time expiry</label>
+                  <p class="field-help">Automatically move to the next speaker when time runs out.</p>
+                </div>
+                <input id="toggle-auto-advance" type="checkbox" class="switch-input" />
+              </div>
+
+              <div class="toggle-row">
+                <div>
+                  <label for="toggle-auto-start-next" class="field-label">Auto-start next speaker’s clock</label>
+                  <p class="field-help">Begin counting down immediately after advancing.</p>
+                </div>
+                <input id="toggle-auto-start-next" type="checkbox" class="switch-input" />
+              </div>
+
+              <div class="field-group">
+                <label for="auto-advance-delay-select" class="field-label">Expired Red Display Hold</label>
+                <select id="auto-advance-delay-select" class="select-input">
+                  <option value="0">Instant (0s)</option>
+                  <option value="1500">Brief Pause (1.5s)</option>
+                  <option value="3000">Extended (3s)</option>
+                </select>
+              </div>
+            </section>
+
+            <section class="card" aria-labelledby="sound-settings-heading">
+              <div class="card-header-row">
+                <h3 id="sound-settings-heading" class="card-title">Audio Alerts</h3>
+                <span class="pro-mini-tag" data-pro-tag>Custom Bells: Pro</span>
+              </div>
+
+              <div class="toggle-row">
+                <div>
+                  <label for="toggle-warning-sound" class="field-label">Play Warning Sound</label>
+                  <p class="field-help">Play a cue when entering the yellow warning period.</p>
+                </div>
+                <input id="toggle-warning-sound" type="checkbox" class="switch-input" />
+              </div>
+
+              <div class="field-row">
+                <div class="field-group">
+                  <label for="warning-sound-select" class="field-label">Warning Bell / Tone</label>
+                  <select id="warning-sound-select" class="select-input"></select>
+                </div>
+                <button type="button" id="btn-test-warning-sound" class="btn-secondary btn-test-sound">Test</button>
+              </div>
+
+              <div class="toggle-row">
+                <div>
+                  <label for="toggle-end-sound" class="field-label">Play End-of-Time Alert</label>
+                  <p class="field-help">Play an alert when a speaker’s time expires.</p>
+                </div>
+                <input id="toggle-end-sound" type="checkbox" class="switch-input" />
+              </div>
+
+              <div class="field-row">
+                <div class="field-group">
+                  <label for="end-sound-select" class="field-label">End Alert Bell / Tone</label>
+                  <select id="end-sound-select" class="select-input"></select>
+                </div>
+                <button type="button" id="btn-test-end-sound" class="btn-secondary btn-test-sound">Test</button>
+              </div>
+
+              <div class="field-group">
+                <div class="field-header-between">
+                  <label for="volume-slider" class="field-label">Alert Volume</label>
+                  <span id="volume-value-label" class="tabular">75%</span>
+                </div>
+                <input id="volume-slider" type="range" min="10" max="100" step="5" class="range-input" />
+              </div>
+            </section>
+
+            <section class="card" aria-labelledby="color-settings-heading">
+              <div class="card-header-row">
+                <h3 id="color-settings-heading" class="card-title">Timer Zone Colors</h3>
+                <button type="button" id="btn-reset-colors" class="text-btn">Reset Defaults</button>
+              </div>
+
+              <div class="field-group">
+                <label for="color-palette-select" class="field-label">Color Preset</label>
+                <select id="color-palette-select" class="select-input"></select>
+              </div>
+
+              <div class="color-picker-grid">
+                <label class="color-tile">
+                  <span class="color-tile-label">Plenty of Time (Green)</span>
+                  <input id="color-plenty-input" type="color" class="color-input" />
+                </label>
+                <label class="color-tile">
+                  <span class="color-tile-label">Warning Period (Yellow)</span>
+                  <input id="color-warning-input" type="color" class="color-input" />
+                </label>
+                <label class="color-tile">
+                  <span class="color-tile-label">Time Expired (Red)</span>
+                  <input id="color-expired-input" type="color" class="color-input" />
+                </label>
+              </div>
+            </section>
+
+            <section class="card" aria-labelledby="license-settings-heading">
+              <div class="card-header-row">
+                <h3 id="license-settings-heading" class="card-title">RoundReady Plan &amp; License</h3>
+                <button type="button" id="btn-open-admin-view" class="text-btn">Admin Dashboard</button>
+              </div>
+              <p id="license-status-summary" class="field-help">
+                Free plan: 6 minutes of debate timing per local day. Upgrade once for ₹100 to unlock all features permanently.
+              </p>
+              <div class="license-btn-row">
+                <button type="button" id="btn-customize-upgrade" class="btn-primary">Upgrade to Pro (₹100)</button>
+                <button type="button" id="btn-customize-enter-code" class="btn-secondary">Enter Activation Code</button>
+              </div>
+              <p class="support-inline">
+                Payment help: <a id="support-email-link-settings" href="mailto:support@roundready.app">support@roundready.app</a>
+              </p>
+            </section>
+          </div>
+        </section>
+
+        <!-- HISTORY & STATS VIEW -->
+        <section id="view-history" class="view" aria-labelledby="history-view-heading" hidden>
+          <div class="view-header history-header-row">
+            <div>
+              <h2 id="history-view-heading" class="view-title">History &amp; Speaker Statistics</h2>
+              <p class="view-subtitle">Completed rounds, per-speaker speaking times, and aggregate speaker analytics.</p>
+            </div>
+            <button type="button" id="btn-clear-history" class="btn-outline-danger" hidden>Clear History</button>
+          </div>
+
+          <div id="history-pro-lock" class="card empty-state" hidden>
+            <p class="empty-title">Saved Debate History &amp; Speaker Statistics (Pro)</p>
+            <p class="empty-desc">
+              Upgrade to RoundReady Pro (₹100 one-time) or enter your activation code to permanently unlock saved debate history and speaker statistics.
+            </p>
+            <div class="lock-cta-row">
+              <button type="button" id="btn-history-upgrade" class="btn-primary">Upgrade for ₹100</button>
+              <button type="button" id="btn-history-enter-code" class="btn-secondary">Enter Activation Code</button>
+            </div>
+          </div>
+
+          <div id="history-unlocked-content">
+            <section id="speaker-stats-section" class="card" aria-labelledby="stats-heading">
+              <div class="card-header-row">
+                <h3 id="stats-heading" class="card-title">Speaker Statistics</h3>
+                <span id="stats-debates-pill" class="pill-note">0 Debates</span>
+              </div>
+              <div id="stats-summary-grid" class="stats-summary-grid"></div>
+              <div id="stats-table-wrap"></div>
+            </section>
+
+            <div id="history-list" class="history-list"></div>
+
+            <div id="history-empty" class="card empty-state">
+              <p class="empty-title">No completed debates yet</p>
+              <p class="empty-desc">Finish a debate round (or skip through to the final speaker) to log speaker times and statistics here.</p>
+              <button type="button" id="btn-empty-go-timer" class="btn-primary">Go to Timer</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ADMIN DASHBOARD VIEW -->
+        <section id="view-admin" class="view" aria-labelledby="admin-view-heading" hidden>
+          <div class="view-header history-header-row">
+            <div>
+              <h2 id="admin-view-heading" class="view-title">RoundReady Admin Dashboard</h2>
+              <p class="view-subtitle">Verify UPI transactions, generate one-time activation codes, track recipient emails, and revoke codes.</p>
+            </div>
+            <div class="admin-top-actions">
+              <button type="button" id="btn-admin-refresh" class="btn-secondary" hidden>Refresh</button>
+              <button type="button" id="btn-admin-logout" class="btn-outline-danger" hidden>Sign Out</button>
+              <button type="button" id="btn-admin-back" class="btn-secondary">Back to App</button>
+            </div>
+          </div>
+
+          <section id="admin-login-card" class="card">
+            <h3 class="card-title">Owner Authentication</h3>
+            <p class="field-help">Enter your administrator passcode to manage UPI verification and activation codes.</p>
+            <form id="admin-login-form" class="admin-inline-form">
+              <label for="admin-passcode-input" class="sr-only">Admin passcode</label>
+              <input id="admin-passcode-input" type="password" class="text-input" placeholder="Administrator passcode…" required />
+              <button type="submit" class="btn-primary">Sign In</button>
+            </form>
+            <p id="admin-login-error" class="form-error" hidden></p>
+          </section>
+
+          <div id="admin-workspace" hidden>
+            <div id="admin-stats-grid" class="stats-summary-grid"></div>
+
+            <section class="card" aria-labelledby="admin-issue-heading">
+              <h3 id="admin-issue-heading" class="card-title">Generate One-Time Activation Code</h3>
+              <p class="field-help">Issue a standalone one-time code and record the recipient email.</p>
+              <form id="admin-issue-form" class="admin-inline-form">
+                <label for="admin-issue-email" class="sr-only">Recipient email</label>
+                <input id="admin-issue-email" type="email" class="text-input" placeholder="recipient@example.com" required />
+                <button type="submit" class="btn-primary">Generate &amp; Log Email</button>
+              </form>
+            </section>
+
+            <section class="card" aria-labelledby="admin-payments-heading">
+              <h3 id="admin-payments-heading" class="card-title">Submitted UPI Payments</h3>
+              <div id="admin-payments-list" class="admin-list"></div>
+            </section>
+
+            <section class="card" aria-labelledby="admin-codes-heading">
+              <h3 id="admin-codes-heading" class="card-title">Activation Codes Registry</h3>
+              <div id="admin-codes-list" class="admin-list"></div>
+            </section>
+
+            <section class="card" aria-labelledby="admin-emails-heading">
+              <h3 id="admin-emails-heading" class="card-title">Sent / Queued Activation Emails</h3>
+              <div id="admin-emails-list" class="admin-list"></div>
+            </section>
+          </div>
+        </section>
+
+        <!-- LOGIN / SIGNUP / ACCOUNT VIEW -->
+        <section id="view-auth" class="view" aria-labelledby="auth-view-heading" hidden>
+          <div class="view-header history-header-row">
+            <div>
+              <h2 id="auth-view-heading" class="view-title">RoundReady Account</h2>
+              <p class="view-subtitle">Sign in with email &amp; password. Activation codes unlock one account only.</p>
+            </div>
+            <button type="button" id="btn-auth-back" class="btn-secondary">Back to Timer</button>
+          </div>
+
+          <div id="auth-forms-container" class="auth-card-wrap">
+            <section class="card auth-card">
+              <div class="modal-tabs" role="tablist">
+                <button type="button" id="auth-tab-login" class="modal-tab is-active" role="tab" aria-selected="true">Sign In</button>
+                <button type="button" id="auth-tab-signup" class="modal-tab" role="tab" aria-selected="false">Create Account</button>
+              </div>
+
+              <form id="user-login-form" class="payment-form">
+                <div class="field-group">
+                  <label for="login-email-input" class="field-label">Email Address</label>
+                  <input id="login-email-input" type="email" class="text-input" autocomplete="email" placeholder="you@example.com" required />
+                </div>
+                <div class="field-group">
+                  <label for="login-password-input" class="field-label">Password</label>
+                  <input id="login-password-input" type="password" class="text-input" autocomplete="current-password" placeholder="Enter your password" required />
+                </div>
+                <button type="submit" class="btn-primary btn-full">Sign In</button>
+                <p id="login-form-feedback" class="form-feedback" hidden></p>
+                <p class="auth-switch-note">
+                  New to RoundReady? <button type="button" id="btn-goto-signup" class="text-btn">Create an account</button>
+                </p>
+              </form>
+
+              <form id="user-signup-form" class="payment-form" hidden>
+                <div class="field-group">
+                  <label for="signup-name-input" class="field-label">Name (optional)</label>
+                  <input id="signup-name-input" type="text" class="text-input" autocomplete="name" placeholder="Your name" maxlength="60" />
+                </div>
+                <div class="field-group">
+                  <label for="signup-email-input" class="field-label">Email Address</label>
+                  <input id="signup-email-input" type="email" class="text-input" autocomplete="email" placeholder="you@example.com" required />
+                </div>
+                <div class="field-group">
+                  <label for="signup-password-input" class="field-label">Password (min 6 characters)</label>
+                  <input id="signup-password-input" type="password" class="text-input" autocomplete="new-password" minlength="6" placeholder="Create a password" required />
+                </div>
+                <div class="field-group">
+                  <label for="signup-confirm-input" class="field-label">Confirm Password</label>
+                  <input id="signup-confirm-input" type="password" class="text-input" autocomplete="new-password" minlength="6" placeholder="Re-enter password" required />
+                </div>
+                <button type="submit" class="btn-primary btn-full">Create Account</button>
+                <p id="signup-form-feedback" class="form-feedback" hidden></p>
+                <p class="auth-switch-note">
+                  Already have an account? <button type="button" id="btn-goto-login" class="text-btn">Sign in</button>
+                </p>
+              </form>
+            </section>
+          </div>
+
+          <section id="account-profile-card" class="card auth-card" hidden>
+            <div class="card-header-row">
+              <h3 class="card-title">Signed-In Account</h3>
+              <span id="account-plan-pill" class="admin-status-pill" data-status="pending">Free</span>
+            </div>
+            <p id="account-identity-line" class="field-label"></p>
+            <p id="account-code-line" class="field-help"></p>
+            <div class="license-btn-row">
+              <button type="button" id="btn-account-upgrade" class="btn-primary">Upgrade / Enter Code</button>
+              <button type="button" id="btn-account-logout" class="btn-outline-danger">Sign Out</button>
+            </div>
+          </section>
+        </section>
+      </main>
+
+      <nav class="mobile-nav" aria-label="Mobile navigation">
+        <button type="button" class="mobile-nav-btn is-active" data-view="timer" aria-current="page">
+          <span aria-hidden="true">⏱</span>
+          <span>Timer</span>
+        </button>
+        <button type="button" class="mobile-nav-btn" data-view="setup">
+          <span aria-hidden="true">👥</span>
+          <span>Setup</span>
+        </button>
+        <button type="button" class="mobile-nav-btn" data-view="customize">
+          <span aria-hidden="true">🎛</span>
+          <span>Customize</span>
+        </button>
+        <button type="button" class="mobile-nav-btn" data-view="history">
+          <span aria-hidden="true">📜</span>
+          <span>History</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- UPGRADE & ACTIVATION MODAL -->
+    <div id="upgrade-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="upgrade-modal-title" hidden>
+      <div class="modal-card">
+        <div class="modal-header">
+          <div>
+            <h2 id="upgrade-modal-title" class="modal-title">Unlock RoundReady Pro</h2>
+            <p id="upgrade-reason-text" class="modal-subtitle">One-time ₹100 upgrade — pay once, use forever.</p>
+          </div>
+          <button type="button" id="btn-close-upgrade-modal" class="icon-btn" aria-label="Close upgrade dialog">✕</button>
+        </div>
+
+        <div class="modal-tabs" role="tablist">
+          <button type="button" id="tab-btn-pay" class="modal-tab is-active" role="tab" aria-selected="true">Pay ₹100 via UPI</button>
+          <button type="button" id="tab-btn-activate" class="modal-tab" role="tab" aria-selected="false">Enter Activation Code</button>
+        </div>
+
+        <!-- PAY TAB -->
+        <div id="modal-panel-pay" class="modal-panel">
+          <ul class="pro-benefits-list">
+            <li>Unlimited daily timer usage (no 6-minute daily cap)</li>
+            <li>Unlimited timer length per speaker</li>
+            <li>Custom debate formats &amp; saved templates</li>
+            <li>Custom warning bells &amp; end alerts</li>
+            <li>Saved debate history &amp; speaker statistics</li>
+            <li>No advertisements</li>
+          </ul>
+
+          <div class="upi-payment-box">
+            <div id="upi-qr-container" class="upi-qr-box"></div>
+            <div class="upi-details">
+              <p class="upi-amount-pill">One-Time Price: <strong>₹100 INR</strong></p>
+              <p class="upi-id-line">Official UPI ID: <strong id="official-upi-id" class="tabular">roundready@upi</strong></p>
+              <div class="upi-btn-row">
+                <button type="button" id="btn-copy-upi" class="btn-secondary btn-sm">Copy UPI ID</button>
+                <a id="upi-deep-link" href="#" class="btn-primary btn-sm link-btn">Open UPI App</a>
+              </div>
+            </div>
+          </div>
+
+          <div class="security-notice" role="note">
+            <strong>Security &amp; Verification Notice:</strong>
+            RoundReady will <strong>never</strong> ask for your UPI PIN, bank password, or OTP.
+            Payment verification is reviewed manually and may take some time. Once verified, your unique activation code will be emailed to you.
+          </div>
+
+          <form id="payment-submit-form" class="payment-form">
+            <div class="field-group">
+              <label for="pay-email-input" class="field-label">Your Email Address (to receive activation code)</label>
+              <input id="pay-email-input" type="email" class="text-input" placeholder="you@example.com" required />
+            </div>
+            <div class="field-group">
+              <label for="pay-tx-input" class="field-label">UPI Transaction ID / UTR</label>
+              <input id="pay-tx-input" type="text" class="text-input tabular" placeholder="e.g. 432198765432" minlength="8" maxlength="40" required />
+            </div>
+            <button type="submit" id="btn-submit-payment" class="btn-primary btn-full">Submit Payment for Verification</button>
+            <p id="payment-form-feedback" class="form-feedback" hidden></p>
+          </form>
+
+          <p class="support-footer">
+            Payment issues or delayed verification? Contact <a id="support-email-link-modal" href="mailto:support@roundready.app">support@roundready.app</a>
+          </p>
+        </div>
+
+        <!-- ENTER ACTIVATION CODE TAB -->
+        <div id="modal-panel-activate" class="modal-panel" hidden>
+          <div id="activate-auth-required" class="security-notice" hidden>
+            <strong>Account Required:</strong>
+            Activation codes are bound to <strong>one account only</strong>. Please sign in or create an account with your email and password before activating your code.
+            <div class="license-btn-row">
+              <button type="button" id="btn-activate-goto-login" class="btn-primary btn-sm">Sign In</button>
+              <button type="button" id="btn-activate-goto-signup" class="btn-secondary btn-sm">Create Account</button>
+            </div>
+          </div>
+
+          <p id="activate-account-note" class="field-help">
+            Enter the one-time activation code sent to your email after payment verification.
+          </p>
+          <form id="activate-code-form" class="payment-form">
+            <div class="field-group">
+              <label for="activation-code-input" class="field-label">Activation Code</label>
+              <input
+                id="activation-code-input"
+                type="text"
+                class="text-input code-input-lg tabular"
+                placeholder="RR-XXXX-XXXX-XXXX"
+                autocomplete="off"
+                spellcheck="false"
+                required
+              />
+            </div>
+            <button type="submit" id="btn-redeem-code" class="btn-primary btn-full">Activate RoundReady Pro</button>
+            <p id="activate-form-feedback" class="form-feedback" hidden></p>
+          </form>
+          <p class="support-footer">
+            Lost your code or having trouble activating? Email <a id="support-email-link-activate" href="mailto:support@roundready.app">support@roundready.app</a>
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast-banner" class="toast-banner" role="status" aria-live="polite" hidden></div>
+
+    <script type="module" src="/js/app.js"></script>
+  </body>
+</html>
