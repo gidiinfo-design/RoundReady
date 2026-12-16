@@ -137,6 +137,7 @@ export async function createAppServer({
 
       // API Routes
       if (pathname.startsWith('/api/')) {
+        await store.refreshFromKv();
         if (method === 'GET' && pathname === '/api/config') {
           return sendJson(res, 200, APP_CONFIG);
         }

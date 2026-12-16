@@ -2270,9 +2270,10 @@ async function syncWithServer() {
     // Fallback to defaults if offline
   }
 
+  const tokenAtStart = authToken;
   try {
     const meRes = await fetch('/api/auth/me', { headers: getAuthHeaders() });
-    if (meRes.ok) {
+    if (meRes.ok && authToken === tokenAtStart) {
       const me = await meRes.json();
       if (me.authenticated && me.user) {
         const wasPro = isProUnlocked();
